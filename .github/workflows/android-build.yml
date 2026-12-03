@@ -17,11 +17,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project if it was uploaded as a zip
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)" ]; then
+            ZIP=$(find . -maxdepth 2 -name '*.zip' | head -1)
+            if [ -n "$ZIP" ]; then
+              echo "Unzipping $ZIP"
+              unzip -q -o "$ZIP" -d "$RUNNER_TEMP/unzipped"
+              mkdir -p "$RUNNER_TEMP/proj"
+              cp -r "$RUNNER_TEMP/unzipped"/*/. "$RUNNER_TEMP/proj"/
+              cp -r "$RUNNER_TEMP/proj"/. .
+            fi
+          fi
+
       - name: Locate Gradle project
         run: |
           FOUND=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
           if [ -z "$FOUND" ]; then
-            echo "::error::settings.gradle.kts not found. Upload the project files to the repo."
+            echo "::error::settings.gradle.kts not found."
             find . -maxdepth 3 -not -path './.git*' | head -50
             exit 1
           fi
@@ -70,4 +83,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CrosshairStudio-release-apk
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/*.apk*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
